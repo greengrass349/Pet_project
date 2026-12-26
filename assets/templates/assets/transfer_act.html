@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>Акт прийому-передачі №{{ device.inventory_number }}</title>
+    <style>
+        @page { size: A4; margin: 20mm; }
+        body { 
+            font-family: "Times New Roman", Times, serif; 
+            font-size: 12pt; 
+            line-height: 1.4; 
+            background: #f0f2f5;
+            margin: 0;
+            padding: 20px;
+        }
+        .document-container {
+            width: 210mm;
+            min-height: 297mm;
+            background: white;
+            margin: 0 auto;
+            padding: 20mm;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            box-sizing: border-box;
+        }
+        h1 { text-align: center; font-size: 16pt; text-transform: uppercase; margin-bottom: 5px; }
+        h2 { text-align: center; font-size: 14pt; margin-top: 0; margin-bottom: 20px; font-weight: normal; }
+        .header-block { display: flex; justify-content: space-between; margin-bottom: 30px; }
+        .approve-block { width: 300px; text-align: right; margin-left: auto; margin-bottom: 30px; }
+        
+        table { width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 11pt; }
+        th, td { border: 1px solid black; padding: 8px; text-align: left; vertical-align: top; }
+        th { background-color: #f8f9fa; text-align: center; }
+        
+        .section-title { font-weight: bold; margin-top: 20px; margin-bottom: 10px; font-size: 12pt; }
+        
+        ul.rules { margin-top: 5px; padding-left: 20px; text-align: justify; }
+        ul.rules li { margin-bottom: 5px; }
+        
+        .signatures { display: flex; justify-content: space-between; margin-top: 40px; flex-wrap: wrap; }
+        .sign-block { width: 45%; margin-bottom: 30px; }
+        .line { border-bottom: 1px solid black; display: inline-block; width: 100%; margin-top: 25px; }
+        .subtext { font-size: 9pt; text-align: center; margin-top: 2px; }
+        
+        .btn-print {
+            display: block; width: 200px; margin: 0 auto 20px; padding: 15px;
+            background: #0d6efd; color: white; text-align: center;
+            text-decoration: none; border-radius: 5px; font-family: Arial, sans-serif;
+            font-weight: bold; cursor: pointer; border: none;
+        }
+        
+        @media print {
+            body { background: white; padding: 0; margin: 0; }
+            .document-container { box-shadow: none; margin: 0; padding: 0; width: 100%; }
+            .btn-print { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <button onclick="window.print()" class="btn-print">🖨️ Друкувати Акт (А4)</button>
+
+    <div class="document-container">
+        
+        <div class="approve-block">
+            <strong>ЗАТВЕРДЖУЮ</strong><br>
+            Керівник підприємства<br>
+            <span style="display:inline-block; border-bottom:1px solid #000; width: 150px; margin-top: 15px;"></span><br>
+            <span style="font-size: 9pt;">(підпис) (П.І.Б.)</span><br>
+            "___" ____________ 20__ р.
+        </div>
+
+        <h1>АКТ № {{ device.inventory_number }}</h1>
+        <h2>прийому-передачі (внутрішнього переміщення) матеріально-технічних цінностей</h2>
+
+        <div class="header-block">
+            <span><strong>Місце складання:</strong> Офіс компанії</span>
+            <span><strong>Дата:</strong> {% now "d.m.Y" %} р.</span>
+        </div>
+
+        <p style="text-align: justify; text-indent: 1.5cm;">
+            Цей акт складено комісією або уповноваженими особами про те, що представник ІТ-відділу підприємства (надалі - Передавальна сторона) 
+            передав, а працівник <strong>{{ device.assigned_to.full_name|default:"_________________________________" }}</strong>, 
+            який обіймає посаду <strong>{{ device.assigned_to.position|default:"__________________" }}</strong> 
+            у підрозділі <strong>{{ device.assigned_to.division.name|default:"__________________" }}</strong> (надалі - Приймаюча сторона), 
+            прийняв у тимчасове службове користування наступний актив:
+        </p>
+
+        <div class="section-title">1. Загальні відомості про актив</div>
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 5%;">№</th>
+                    <th style="width: 35%;">Найменування та модель</th>
+                    <th style="width: 20%;">Категорія</th>
+                    <th style="width: 20%;">Інвентарний №</th>
+                    <th style="width: 20%;">Серійний №</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td style="text-align: center;">1</td>
+                    <td><strong>{{ device.name }}</strong></td>
+                    <td>{{ device.category.name }}</td>
+                    <td style="text-align: center;"><strong>{{ device.inventory_number }}</strong></td>
+                    <td style="text-align: center;">{{ device.serial_number|default:"—" }}</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="section-title">2. Технічні характеристики та комплектація</div>
+        <table>
+            <tbody>
+                <tr>
+                    <td style="width: 30%;"><strong>Процесор (CPU):</strong></td>
+                    <td style="width: 70%;">{{ device.cpu_model|default:"Не вказано / Не застосовується" }}</td>
+                </tr>
+                <tr>
+                    <td><strong>Оперативна пам'ять (RAM):</strong></td>
+                    <td>{{ device.ram_capacity|default:"—" }}</td>
+                </tr>
+                <tr>
+                    <td><strong>Накопичувач (ROM):</strong></td>
+                    <td>{{ device.storage_capacity|default:"—" }} ({{ device.storage_type|default:"" }})</td>
+                </tr>
+                <tr>
+                    <td><strong>Мережеві ідентифікатори:</strong></td>
+                    <td>MAC: {{ device.mac_address_lan|default:"—" }} | IP: {{ device.ip_address|default:"DHCP" }}</td>
+                </tr>
+                <tr>
+                    <td><strong>Програмне забезпечення:</strong></td>
+                    <td>ОС: {{ device.os_name|default:"—" }}. Антивірус: {% if device.antivirus_status %}Встановлено{% else %}Відсутній{% endif %}</td>
+                </tr>
+                <tr>
+                    <td><strong>Периферія в комплекті:</strong></td>
+                    <td>{{ device.peripherals|default:"Стандартна комплектація (без додаткової периферії)" }}</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="section-title">3. Умови експлуатації та відповідальність</div>
+        <p style="text-align: justify; margin-bottom: 5px;">Приймаюча сторона своїм підписом підтверджує, що:</p>
+        <ul class="rules">
+            <li>Обладнання передається в повністю робочому стані. Видимі фізичні дефекти: <strong>{{ device.physical_condition|default:"відсутні" }}</strong>.</li>
+            <li>Працівник ознайомлений з правилами інформаційної безпеки та зобов'язується не встановлювати неліцензійне ПЗ.</li>
+            <li>Працівник несе повну матеріальну відповідальність за збереження ввіреного йому майна у робочому стані.</li>
+            <li>У разі звільнення або переведення в інший підрозділ, обладнання має бути повернуто до ІТ-відділу з оформленням відповідного Акту повернення.</li>
+        </ul>
+
+        <div class="signatures">
+            <div class="sign-block">
+                <strong>ПЕРЕДАВ (ІТ-Відділ):</strong><br>
+                <span class="line"></span>
+                <div class="subtext">(підпис) (П.І.Б.)</div>
+            </div>
+            
+            <div class="sign-block">
+                <strong>ПРИЙНЯВ (Працівник):</strong><br>
+                <span class="line"></span>
+                <div class="subtext">(підпис) <strong>{{ device.assigned_to.full_name|default:"____________________" }}</strong></div>
+            </div>
+
+            <div class="sign-block" style="width: 100%; text-align: center; margin-top: 10px;">
+                <strong>УЗГОДЖЕНО (Бухгалтерія / СБ):</strong><br>
+                <span class="line" style="width: 45%;"></span>
+                <div class="subtext">(підпис) (П.І.Б.)</div>
+            </div>
+        </div>
+
+    </div>
+
+</body>
+</html>

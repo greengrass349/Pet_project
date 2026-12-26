@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>HelpDesk - Заявки на обслуговування</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</head>
+<body class="bg-light pb-5">
+    <div class="container mt-4">
+        
+        <!-- Шапка сторінки -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2 class="text-dark">🛠️ HelpDesk: Панель заявок</h2>
+            <a href="{% url 'dashboard' %}" class="btn btn-secondary">⬅️ Повернутися до обладнання</a>
+        </div>
+
+        <!-- Статистика заявок -->
+        <div class="row mb-4">
+            <div class="col-md-4">
+                <div class="card bg-danger text-white shadow-sm border-0">
+                    <div class="card-body">
+                        <h5 class="card-title">🚨 Нові (Відкриті)</h5>
+                        <h2 class="mb-0 fw-bold">{{ open_count }}</h2>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card bg-warning text-dark shadow-sm border-0">
+                    <div class="card-body">
+                        <h5 class="card-title">⏳ В процесі (Діагностика)</h5>
+                        <h2 class="mb-0 fw-bold">{{ in_progress_count }}</h2>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card bg-success text-white shadow-sm border-0">
+                    <div class="card-body">
+                        <h5 class="card-title">✅ Вирішені (Закриті)</h5>
+                        <h2 class="mb-0 fw-bold">{{ closed_count }}</h2>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Таблиця заявок -->
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>№ Заявки</th>
+                                <th>Дата створення</th>
+                                <th>Пристрій</th>
+                                <th>Проблема</th>
+                                <th>Пріоритет</th>
+                                <th>Статус</th>
+                                <th>Дія</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for ticket in tickets %}
+                            <tr>
+                                <td class="fw-bold">#{{ ticket.id }}</td>
+                                <td>{{ ticket.created_at|date:"d.m.Y H:i" }}</td>
+                                <td>
+                                    <a href="{% url 'device_detail' ticket.device.id %}" class="text-decoration-none fw-bold">
+                                        {{ ticket.device.name }} ({{ ticket.device.inventory_number }})
+                                    </a>
+                                </td>
+                                <td>{{ ticket.title }}</td>
+                                <td>
+                                    {% if ticket.priority == 'high' %}<span class="badge bg-danger">Критичний</span>{% endif %}
+                                    {% if ticket.priority == 'medium' %}<span class="badge bg-warning text-dark">Середній</span>{% endif %}
+                                    {% if ticket.priority == 'low' %}<span class="badge bg-success">Низький</span>{% endif %}
+                                </td>
+                                <td>
+                                    {% if ticket.status == 'open' %}<span class="badge bg-danger">Нова</span>{% endif %}
+                                    {% if ticket.status == 'in_progress' %}<span class="badge bg-warning text-dark">В роботі</span>{% endif %}
+                                    {% if ticket.status == 'waiting_parts' %}<span class="badge bg-info text-dark">Очікує деталі</span>{% endif %}
+                                    {% if ticket.status == 'closed' %}<span class="badge bg-success">Закрита</span>{% endif %}
+                                </td>
+                                <td>
+                                    <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#processTicketModal{{ ticket.id }}">
+                                        ⚙️ Обробити
+                                    </button>
+                                </td>
+                            </tr>
+
+                            <!-- Унікальне модальне вікно для КОЖНОЇ заявки -->
+                            <div class="modal fade" id="processTicketModal{{ ticket.id }}" tabindex="-1" aria-hidden="true">
+                                <div class="modal-dialog modal-dialog-centered">
+                                    <div class="modal-content shadow-lg border-0">
+                                        <div class="modal-header bg-primary text-white">
+                                            <h5 class="modal-title">Обробка заявки #{{ ticket.id }}</h5>
+                                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <div class="modal-body bg-light">
+                                            <div class="mb-3">
+                                                <strong>Опис проблеми:</strong>
+                                                <p class="text-muted border p-2 bg-white rounded mt-1">{{ ticket.description }}</p>
+                                            </div>
+                                            <form action="{% url 'update_ticket' ticket.id %}" method="POST">
+                                                {% csrf_token %}
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-bold">Змінити статус:</label>
+                                                    <select class="form-select" name="status">
+                                                        <option value="open" {% if ticket.status == 'open' %}selected{% endif %}>Нова</option>
+                                                        <option value="in_progress" {% if ticket.status == 'in_progress' %}selected{% endif %}>В процесі діагностики</option>
+                                                        <option value="waiting_parts" {% if ticket.status == 'waiting_parts' %}selected{% endif %}>Очікування запчастин</option>
+                                                        <option value="closed" {% if ticket.status == 'closed' %}selected{% endif %}>✅ Вирішено (Закрити)</option>
+                                                    </select>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-bold">Рішення (якщо закрито):</label>
+                                                    <textarea class="form-control" name="resolution_notes" rows="2" placeholder="Що саме полагодили?">{{ ticket.resolution_notes|default:"" }}</textarea>
+                                                </div>
+                                                <div class="d-grid mt-4">
+                                                    <button type="submit" class="btn btn-primary">Зберегти зміни</button>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Кінець модального вікна -->
+
+                            {% empty %}
+                            <tr>
+                                <td colspan="7" class="text-center text-muted py-4">🎉 Немає активних заявок на ремонт. Усі пристрої працюють!</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</body>
+</html>

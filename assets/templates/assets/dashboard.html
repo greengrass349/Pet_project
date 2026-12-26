@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>Головна - IT Assets</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        /* ================= ЕКРАН ЗАВАНТАЖЕННЯ (SPLASH SCREEN) ================= */
+        #splash-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            background-color: #f8f9fa; /* Колір фону, такий же як у bg-light */
+            z-index: 9999; /* Поверх усього іншого */
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 0.8s ease-out, visibility 0.8s ease-out;
+        }
+
+        /* Анімація появи самого логотипу */
+        .splash-logo {
+            font-size: 3.5rem;
+            font-weight: 800;
+            color: #0d6efd;
+            opacity: 0;
+            transform: scale(0.5);
+            animation: popIn 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards,
+                       glowPulse 1.5s infinite alternate 0.8s;
+        }
+
+        .splash-subtitle {
+            font-size: 1.2rem;
+            color: #6c757d;
+            margin-top: 10px;
+            opacity: 0;
+            animation: fadeIn 0.5s ease forwards 0.5s;
+        }
+
+        /* Ключові кадри для логотипу */
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.5); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        @keyframes fadeIn {
+            0% { opacity: 0; transform: translateY(10px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes glowPulse {
+            0% { text-shadow: 0 0 5px rgba(13, 110, 253, 0.2); transform: scale(1); }
+            100% { text-shadow: 0 0 25px rgba(13, 110, 253, 0.6); transform: scale(1.05); }
+        }
+
+        /* Блокуємо прокрутку сторінки, поки екран завантаження активний */
+        body.locked {
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body class="bg-light locked">
+
+    <div id="splash-screen">
+        <div class="splash-logo">📦 IT Asset Manager</div>
+        <div class="splash-subtitle">Завантаження робочого середовища...</div>
+    </div>
+    <div class="container mt-5" id="main-content">
+        
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2 class="text-primary mb-0">Система обліку ІТ-активів</h2>
+            
+            <div class="d-flex align-items-center">
+                <span class="me-3 text-muted">Користувач: <strong>{{ user.username }}</strong></span>
+                
+                <a href="{% url 'tickets_list' %}" class="btn btn-outline-danger me-2 shadow-sm">
+                    🛠️ Заявки
+                    {% if open_tickets_count > 0 %}
+                        <span class="badge bg-danger ms-1 rounded-pill">{{ open_tickets_count }}</span>
+                    {% endif %}
+                </a>
+                
+                <a href="{% url 'add_device' %}" class="btn btn-success shadow-sm me-2">+ Додати пристрій</a>
+                
+                <form method="post" action="{% url 'logout' %}" class="d-inline mb-0">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-outline-secondary shadow-sm">Вийти</button>
+                </form>
+            </div>
+        </div>
+        
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="card bg-primary text-white shadow-sm border-0">
+                    <div class="card-body">
+                        <h5 class="card-title">Всього активних</h5>
+                        <h2 class="mb-0 fw-bold">{{ total_devices }}</h2>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-success text-white shadow-sm border-0">
+                    <div class="card-body">
+                        <h5 class="card-title">На складі</h5>
+                        <h2 class="mb-0 fw-bold">{{ in_stock_count }}</h2>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-info text-white shadow-sm border-0">
+                    <div class="card-body">
+                        <h5 class="card-title">Видано працівникам</h5>
+                        <h2 class="mb-0 fw-bold">{{ assigned_count }}</h2>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-danger text-white shadow-sm border-0">
+                    <div class="card-body">
+                        <h5 class="card-title">В ремонті</h5>
+                        <h2 class="mb-0 fw-bold">{{ broken_count }}</h2>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-body">
+                <form method="GET" class="row g-3 align-items-center">
+                    <div class="col-md-6">
+                        <input type="text" name="search" class="form-control" 
+                               placeholder="Пошук за номером, назвою чи працівником..." 
+                               value="{{ search_query }}">
+                    </div>
+                    <div class="col-md-4">
+                        <select name="status" class="form-select">
+                            <option value="">Усі статуси</option>
+                            <option value="in_stock" {% if status_filter == 'in_stock' %}selected{% endif %}>На складі</option>
+                            <option value="assigned" {% if status_filter == 'assigned' %}selected{% endif %}>Видано</option>
+                            <option value="broken" {% if status_filter == 'broken' %}selected{% endif %}>В ремонті</option>
+                            <option value="written_off" {% if status_filter == 'written_off' %}selected{% endif %}>Списано</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2 d-grid">
+                        <button type="submit" class="btn btn-primary fw-bold">Знайти</button>
+                    </div>
+                </form>
+                
+                <div class="d-flex justify-content-between align-items-center mt-3 pt-3 border-top">
+                    <div>
+                        {% if search_query or status_filter %}
+                        <a href="{% url 'dashboard' %}" class="btn btn-sm btn-outline-secondary">
+                            ❌ Скинути пошук та показати всі
+                        </a>
+                        {% endif %}
+                    </div>
+                    
+                    <div>
+                        <a href="{% url 'export_devices_csv' %}?search={{ search_query }}&status={{ status_filter }}" class="btn btn-success fw-bold shadow-sm">
+                            📥 Експорт в Excel (CSV)
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-dark">
+                            <tr>
+                                <th class="ps-3">Інвентарний №</th>
+                                <th>Модель</th>
+                                <th>Категорія</th>
+                                <th>Статус</th>
+                                <th>Працівник</th>
+                                <th class="text-end pe-3">Дії</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for device in devices %}
+                            <tr>
+                                <td class="ps-3 fw-bold text-secondary">{{ device.inventory_number }}</td>
+                                <td>
+                                    <a href="{% url 'device_detail' device.id %}" class="text-decoration-none fw-bold text-primary">
+                                        {{ device.name }}
+                                    </a>
+                                </td>
+                                <td>{{ device.category.name }}</td>
+                                <td>
+                                    {% if device.status == 'in_stock' %} <span class="badge bg-success">На складі</span> {% endif %}
+                                    {% if device.status == 'assigned' %} <span class="badge bg-info text-dark">Видано</span> {% endif %}
+                                    {% if device.status == 'broken' %} <span class="badge bg-danger">В ремонті</span> {% endif %}
+                                    {% if device.status == 'written_off' %} <span class="badge bg-secondary">Списано</span> {% endif %}
+                                </td>
+                                <td>{{ device.assigned_to.full_name|default_if_none:"—" }}</td>
+                                <td class="text-end pe-3">
+                                    <a href="{% url 'edit_device' device.id %}" class="btn btn-sm btn-outline-warning text-dark">✏️ Змінити</a>
+                                    
+                                    <a href="{% url 'toggle_delete_device' device.id %}" 
+                                       class="btn btn-sm btn-outline-danger ms-1"
+                                       onclick="return confirm('Ви впевнені, що хочете приховати цей пристрій? Він зникне з таблиці, але залишиться в базі (Кошик).');">
+                                       ❌ Видалити
+                                    </a>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="6" class="text-center text-muted py-4">
+                                    📭 Пристроїв за вашим запитом не знайдено.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+    </div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            // Час, скільки показувати екран завантаження (в мілісекундах)
+            // Зараз стоїть 2500 мс (2.5 секунди). Можеш змінити.
+            setTimeout(function() {
+                const splash = document.getElementById('splash-screen');
+                // Запускаємо CSS транзицію зникнення
+                splash.style.opacity = '0';
+                splash.style.visibility = 'hidden';
+                
+                // Дозволяємо прокрутку сторінки
+                document.body.classList.remove('locked');
+                
+                // Повністю видаляємо елемент з пам'яті через 1 секунду після зникнення
+                setTimeout(function() {
+                    splash.remove();
+                }, 1000);
+            }, 2500); 
+        });
+    </script>
+</body>
+</html>
